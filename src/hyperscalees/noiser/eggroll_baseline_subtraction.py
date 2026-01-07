@@ -138,7 +138,8 @@ class EggRollBS(Noiser):
     def _do_update(cls, param, base_key, fitnesses, iterinfos, map_classification, sigma, frozen_noiser_params, **kwargs):
         update_fn = [_simple_full_update, _simple_lora_update, _noop_update, _noop_update][map_classification]
 
-        if len(base_key.shape) == 0:
+        # New JAX key format: single key has shape (2,), not ()
+        if base_key.ndim == 1:
             new_grad = update_fn(sigma, param, base_key, fitnesses, iterinfos, frozen_noiser_params)
         else:
             new_grad = jax.lax.scan(lambda _, x: (0, update_fn(sigma, x[0], x[1], fitnesses, iterinfos, frozen_noiser_params)), 0, xs=(param, base_key))[1]
