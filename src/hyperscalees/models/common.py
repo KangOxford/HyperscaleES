@@ -6,7 +6,15 @@ from .base_model import Model, CommonInit, CommonParams
 PARAM = 0
 MM_PARAM = 1
 EMB_PARAM = 2
-EXCLUDED=3
+EXCLUDED = 3
+
+# LORA_V2 target patterns: projection matrices that should use LoRA
+# Based on ICLR 2025 research: LoRA effective on projections, not on SSM modules
+LORA_V2_PATTERNS = [
+    'out2/weight',        # Output projection (already LoRA by default)
+    'input_proj/weight',  # Input projection (expanded in v2)
+    'proj/weight',        # Book encoder projection (expanded in v2)
+]
 
 def layer_norm(x, eps=1e-5):
     mean = jnp.mean(x, axis=-1, keepdims=True)
