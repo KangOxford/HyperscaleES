@@ -94,9 +94,30 @@ class EggRoll(Noiser):
         raise NotImplementedError("Embedding is not implemented")
 
     @classmethod
-    def get_noisy_standard(cls, frozen_noiser_params, noiser_params, param, base_key, iterinfo):
-        if iterinfo is None or frozen_noiser_params["freeze_nonlora"]:
+    def get_noisy_standard(cls, frozen_noiser_params, noiser_params, param, base_key, map_classification, iterinfo):
+        """
+        Get noisy parameter for non-LoRA parameters (1D params like bias, norm, SSM params).
+
+        Args:
+            map_classification: ES_map classification (0=PARAM, 1=MM_PARAM, 2=FIXED, 3=EXCLUDED)
+                - PARAM (0): Apply noise if not freeze_nonlora
+                - MM_PARAM (1): Should use do_mm/do_Tmm, not this function
+                - FIXED (2): Never apply noise (frozen for numerical stability)
+                - EXCLUDED (3): Never apply noise (explicitly excluded from training)
+        """
+        # No noise in inference mode
+        if iterinfo is None:
             return param
+
+        # FIXED (2) or EXCLUDED (3): Always frozen, never apply noise
+        if map_classification in (2, 3):
+            return param
+
+        # MM_PARAM (1): Should not reach here (LoRA params use do_mm/do_Tmm)
+        # PARAM (0): Apply noise only if freeze_nonlora is False
+        if frozen_noiser_params["freeze_nonlora"]:
+            return param
+
         return param + get_nonlora_update_params(frozen_noiser_params, noiser_params["sigma"], iterinfo, param, base_key)
 
     @classmethod

@@ -13,6 +13,7 @@ class CommonParams(NamedTuple):
     frozen_params: any
     params: any
     es_tree_key: any
+    es_map: any  # ES parameter classification tree (PARAM/MM_PARAM/EXCLUDED/FIXED)
     iterinfo: any
 
 class Model:
@@ -28,13 +29,13 @@ class Model:
     @classmethod
     def forward(cls,
                 noiser, frozen_noiser_params, noiser_params,
-                frozen_params, params, es_tree_key, iterinfo, *args, **kwargs):
+                frozen_params, params, es_tree_key, es_map, iterinfo, *args, **kwargs):
         """
         Forward pass of model
 
         returns just the output
         """
-        return cls._forward(CommonParams(noiser, frozen_noiser_params, noiser_params, frozen_params, params, es_tree_key, iterinfo), *args, **kwargs)
+        return cls._forward(CommonParams(noiser, frozen_noiser_params, noiser_params, frozen_params, params, es_tree_key, es_map, iterinfo), *args, **kwargs)
 
     @classmethod
     def _forward(cls, common_params, *args, **kwargs):
