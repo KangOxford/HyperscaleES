@@ -1,3 +1,35 @@
+"""
+EggRoll Noiser - Low-Rank Adaptation for Evolution Strategies
+
+Parameter Classification (es_map):
+    PARAM (0)    -> Full noise via _simple_full_update
+    MM_PARAM (1) -> LoRA noise via _simple_lora_update
+    FIXED (2)    -> No noise via _noop_update
+    EXCLUDED (3) -> No noise via _noop_update
+
+LoRA Fine-Tuning Research References:
+    [1] Hu et al. "LoRA: Low-Rank Adaptation of Large Language Models" ICLR 2022
+        https://arxiv.org/abs/2106.09685
+        - bias='none' is default, but "training biases might squeeze out extra performance"
+        - LayerNorm/bias training left to future work
+
+    [2] Galim et al. "Parameter-Efficient Fine-Tuning of State Space Models" ICML 2025
+        https://arxiv.org/abs/2410.09016
+        - LoRA effective on linear projection matrices
+        - LoRA fails on SSM modules (B, C, D) - freeze recommended
+        - Proposed SDLoRA: LoRA on projections + freeze SSM
+
+Best Practices for SSM Models (Mamba/S5):
+    - Projections (out2, input_proj, proj): Apply LoRA (MM_PARAM)
+    - SSM Parameters (B, C, D, log_step): Freeze (EXCLUDED)
+    - LayerNorm/Bias: Can be trained (PARAM) for extra performance, or frozen
+    - Lambda, decoder, embeddings: Fixed (FIXED)
+
+freeze_nonlora Parameter:
+    True  -> Only LoRA (MM_PARAM) parameters are trained; all PARAM types frozen
+    False -> Both LoRA and PARAM types are trained (hybrid mode)
+"""
+
 import jax
 import optax
 import jax.numpy as jnp

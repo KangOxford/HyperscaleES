@@ -1,15 +1,36 @@
+"""
+Common Model Components for HyperscaleES
+
+ES Map Classification Constants:
+    PARAM (0)    - Standard parameter, receives full noise if freeze_nonlora=False
+    MM_PARAM (1) - Matrix multiply parameter, receives LoRA noise
+    EMB_PARAM (2) - Embedding parameter (not implemented in EggRoll)
+    EXCLUDED (3) - Excluded from training, no noise applied
+
+LoRA Fine-Tuning Research References:
+    [1] Hu et al. "LoRA" ICLR 2022: https://arxiv.org/abs/2106.09685
+    [2] Galim et al. "PEFT of SSMs" ICML 2025: https://arxiv.org/abs/2410.09016
+
+Best Practices (SSM Models):
+    - Projections: MM_PARAM (LoRA) - effective for linear layers
+    - SSM B/C/D/log_step: EXCLUDED (freeze) - LoRA fails on SSM modules
+    - LayerNorm/bias: PARAM (trainable) or EXCLUDED - research inconclusive
+"""
+
 import jax
 import jax.numpy as jnp
 
 from .base_model import Model, CommonInit, CommonParams
 
-PARAM = 0
-MM_PARAM = 1
-EMB_PARAM = 2
-EXCLUDED = 3
+# ES Map Classification Constants
+# See docstring above for usage guidelines
+PARAM = 0       # Full noise (if freeze_nonlora=False)
+MM_PARAM = 1    # LoRA noise (low-rank adaptation)
+EMB_PARAM = 2   # Embedding (not implemented)
+EXCLUDED = 3    # No noise, frozen parameter
 
 # LORA_V2 target patterns: projection matrices that should use LoRA
-# Based on ICLR 2025 research: LoRA effective on projections, not on SSM modules
+# Based on research [2]: LoRA effective on projections, not on SSM modules
 LORA_V2_PATTERNS = [
     'out2/weight',        # Output projection (already LoRA by default)
     'input_proj/weight',  # Input projection (expanded in v2)
