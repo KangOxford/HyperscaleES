@@ -9,3 +9,7 @@ pretrain/fp8/cached_files/
 pretrain/cached_files/
 logs/
 *.pdf
+core
+src/hyperscalees/noiser/Untitled-80
+src/hyperscalees/noiser/【1.4B】
+src/hyperscalees/noiser/训练集和测试集

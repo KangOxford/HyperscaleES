@@ -138,11 +138,20 @@ class EggRollBS(Noiser):
     def _do_update(cls, param, base_key, fitnesses, iterinfos, map_classification, sigma, frozen_noiser_params, **kwargs):
         update_fn = [_simple_full_update, _simple_lora_update, _noop_update, _noop_update][map_classification]
 
+        # EggRollBS fix: convert_fitnesses returns (group_size,) scores but iterinfos has (n_perturbations,)
+        # Need to construct iterinfo with group_size elements to match fitnesses shape
+        G = frozen_noiser_params["group_size"]
+        epoch = iterinfos[0][0]  # Get epoch from first element
+        group_iterinfo = (
+            jnp.full(G, epoch, dtype=jnp.int32),
+            jnp.arange(G, dtype=jnp.int32)
+        )
+
         # New JAX key format: single key has shape (2,), not ()
         if base_key.ndim == 1:
-            new_grad = update_fn(sigma, param, base_key, fitnesses, iterinfos, frozen_noiser_params)
+            new_grad = update_fn(sigma, param, base_key, fitnesses, group_iterinfo, frozen_noiser_params)
         else:
-            new_grad = jax.lax.scan(lambda _, x: (0, update_fn(sigma, x[0], x[1], fitnesses, iterinfos, frozen_noiser_params)), 0, xs=(param, base_key))[1]
+            new_grad = jax.lax.scan(lambda _, x: (0, update_fn(sigma, x[0], x[1], fitnesses, group_iterinfo, frozen_noiser_params)), 0, xs=(param, base_key))[1]
 
         # return (param + new_grad * lr * jnp.sqrt(fitnesses.size)).astype(param.dtype)
         return -(new_grad * jnp.sqrt(fitnesses.size)).astype(param.dtype)
